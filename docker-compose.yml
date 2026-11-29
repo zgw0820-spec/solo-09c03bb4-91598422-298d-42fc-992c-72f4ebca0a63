@@ -1,0 +1,26 @@
+services:
+  archive:
+    build: .
+    image: single-drive-tape-archive:latest
+    ports:
+      - "${ARCHIVE_PORT:-8000}:8000"
+    environment:
+      ARCHIVE_DATA_DIR: /data
+      TAPE_CAPACITY_BYTES: "${TAPE_CAPACITY_BYTES:-1048576}"
+      FRAGMENT_SIZE_BYTES: "${FRAGMENT_SIZE_BYTES:-65536}"
+      MAX_FILE_BYTES: "${MAX_FILE_BYTES:-67108864}"
+      # Drill-only knob: set to N>0 to make the process exit after landing N
+      # fragments (before registration) to exercise interruption/retry.
+      DRILL_INTERRUPT_AFTER_FRAGMENT: "${DRILL_INTERRUPT_AFTER_FRAGMENT:-0}"
+    volumes:
+      - archive-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    restart: unless-stopped
+
+volumes:
+  archive-data:
